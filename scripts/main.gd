@@ -49,7 +49,7 @@ func _load_board_texture(path:String)->Texture2D:
 func _make_markers()->void:
  for i in range(tile_points.size()):
   var m:=Marker2D.new(); m.name="TileAnchor_%02d"%i; m.position=tile_points[i]
-  m.set_script(load("res://scripts/pressure_tile.gd")); m.set("weight",[1.0,1.6,0.7,1.2][i%4])
+  m.set_script(load("res://scripts/pressure_tile.gd")); m.set("weight",[1.2,1.6,0.7,1.2][int(i/18)])
   var dust:=GPUParticles2D.new(); dust.name="Dust"; dust.amount=12; dust.one_shot=true; dust.lifetime=0.35
   m.add_child(dust); add_child(m)
  for i in range(home_points.size()):
