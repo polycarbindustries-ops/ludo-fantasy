@@ -1,0 +1,41 @@
+name: LUDO FANTASY Godot Build
+on:
+ push:
+  branches: [main]
+ pull_request:
+ workflow_dispatch:
+permissions:
+ contents: read
+jobs:
+ test-and-export:
+  runs-on: ubuntu-latest
+  steps:
+   - uses: actions/checkout@v4
+   - uses: actions/setup-java@v4
+     with:
+      distribution: temurin
+      java-version: '17'
+   - uses: android-actions/setup-android@v3
+   - uses: chickensoft-games/setup-godot@v1
+     with:
+      version: 4.3.0
+      use-dotnet: false
+      include-templates: true
+   - name: Validate project
+     run: godot --headless --editor --path . --quit
+   - name: Run smoke tests
+     run: godot --headless --path . --script res://tests/smoke_test.gd
+   - name: Export Web Preview
+     run: mkdir -p build/web && godot --headless --path . --export-release 'Web' build/web/index.html
+   - name: Export Android Debug APK
+     run: mkdir -p build/android && godot --headless --path . --export-debug 'Android' build/android/LudoFantasy-debug.apk
+   - uses: actions/upload-artifact@v4
+     with:
+      name: LUDO-FANTASY-Web-Preview
+      path: build/web/
+      if-no-files-found: error
+   - uses: actions/upload-artifact@v4
+     with:
+      name: LUDO-FANTASY-Android-Debug-APK
+      path: build/android/LudoFantasy-debug.apk
+      if-no-files-found: error

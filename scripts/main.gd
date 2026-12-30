@@ -1,0 +1,137 @@
+extends Node2D
+const Board=preload("res://scripts/board_registry.gd")
+const Rules=preload("res://scripts/ludo_rules.gd")
+const Dice=preload("res://scripts/dice_controller.gd")
+const Env=preload("res://scripts/season_weather.gd")
+var tile_points:Array[Vector2]=[]
+var home_points:Array[Vector2]=[]
+var pawns=[[ -1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]
+var colors=[Color("#c77a32"),Color("#6c9db0"),Color("#d6b65d"),Color("#67916b")]
+var current_player:=0
+var selected_mode:="Pass & Play 2P"
+var screen:="Home"
+var locked:=false
+var status_label:Label
+var dice_label:Label
+var box:VBoxContainer
+var roll_button:Button
+var dice:Node
+var env:Node
+var cam:Camera2D
+func _ready()->void:
+ tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
+ _make_markers()
+ dice=Dice.new(); add_child(dice)
+ env=Env.new(); add_child(env); env.environment_changed.connect(_environment_changed)
+ cam=Camera2D.new(); add_child(cam); cam.position=Vector2(540,960)
+ _make_ui(); _show("Home"); queue_redraw()
+func _make_markers()->void:
+ for i in range(tile_points.size()):
+  var m:=Marker2D.new(); m.name="TileAnchor_%02d"%i; m.position=tile_points[i]
+  m.set_script(load("res://scripts/pressure_tile.gd")); m.set("weight",[1.0,1.35,0.8,1.2][i%4])
+  var dust:=GPUParticles2D.new(); dust.name="Dust"; dust.amount=12; dust.one_shot=true; dust.lifetime=0.35
+  m.add_child(dust); add_child(m)
+ for i in range(home_points.size()):
+  var h:=Marker2D.new(); h.name="HomeSlot_%02d"%i; h.position=home_points[i]; add_child(h)
+func _draw()->void:
+ draw_rect(Rect2(Vector2.ZERO,Vector2(1080,1920)),Color("#182d22"))
+ draw_rect(Rect2(72,330,936,1170),Color("#3d4a3c"),true,36)
+ draw_rect(Rect2(112,370,856,1090),Color("#766b55"),true,26)
+ draw_rect(Rect2(230,455,673,673),Color("#b09b72"),true,18)
+ for p in tile_points:
+  draw_circle(p,21,Color("#514d43")); draw_circle(p+Vector2(-3,-4),15,Color("#9e927a"))
+ var centers=[Vector2(285,510),Vector2(850,510),Vector2(285,1070),Vector2(850,1070)]
+ var names=["LION","ELEPHANT","GIRAFFE","GORILLA"]
+ for i in range(4):
+  draw_circle(centers[i],118,colors[i].darkened(0.32)); draw_circle(centers[i],100,colors[i])
+  draw_string(ThemeDB.fallback_font,centers[i]+Vector2(-53,8),names[i],HORIZONTAL_ALIGNMENT_CENTER,108,21,Color.WHITE)
+ draw_circle(Vector2(566,790),150,Color("#8a805e")); draw_circle(Vector2(566,790),116,Color("#c1aa77")); draw_circle(Vector2(566,790),56,Color("#456e65"))
+ for pl in range(4):
+  for j in range(4):
+   var pos:int=pawns[pl][j]
+   var pt:Vector2=home_points[pl*4+j] if pos<0 else tile_points[pos%tile_points.size()]
+   draw_circle(pt+Vector2(0,8),20,Color(0,0,0,0.35)); draw_circle(pt,17,colors[pl].lightened(0.15))
+func _make_ui()->void:
+ var layer:=CanvasLayer.new(); add_child(layer)
+ var root:=Control.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); layer.add_child(root)
+ var title:=Label.new(); title.text="LUDO FANTASY"; title.position=Vector2(0,65); title.size=Vector2(1080,90); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; title.add_theme_font_size_override("font_size",50); root.add_child(title)
+ var env_label:=Label.new(); env_label.name="Environment"; env_label.position=Vector2(0,160); env_label.size=Vector2(1080,42); env_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; env_label.add_theme_font_size_override("font_size",21); root.add_child(env_label)
+ status_label=Label.new(); status_label.position=Vector2(50,1510); status_label.size=Vector2(980,60); status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; status_label.add_theme_font_size_override("font_size",27); root.add_child(status_label)
+ dice_label=Label.new(); dice_label.text="DICE"; dice_label.position=Vector2(430,1575); dice_label.size=Vector2(220,75); dice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; dice_label.add_theme_font_size_override("font_size",44); root.add_child(dice_label)
+ box=VBoxContainer.new(); box.position=Vector2(150,1670); box.size=Vector2(780,215); box.add_theme_constant_override("separation",10); root.add_child(box)
+func _btn(label:String,call:Callable)->Button:
+ var b:=Button.new(); b.text=label; b.custom_minimum_size=Vector2(0,58); b.add_theme_font_size_override("font_size",23); b.pressed.connect(call); return b
+func _show(name:String)->void:
+ screen=name
+ for c in box.get_children(): c.queue_free()
+ match name:
+  "Home":
+   status_label.text="A wild jungle board adventure"
+   box.add_child(_btn("PLAY",func():_show("Mode")))
+   box.add_child(_btn("RULES & SETTINGS",func():_show("Settings")))
+  "Mode":
+   status_label.text="Choose your game"
+   box.add_child(_btn("PASS & PLAY 2P",func():_start("Pass & Play 2P")))
+   box.add_child(_btn("PASS & PLAY 4P",func():_start("Pass & Play 4P")))
+   box.add_child(_btn("VS SMART BOT",func():_start("VS Bot")))
+   box.add_child(_btn("BACK",func():_show("Home")))
+  "Game":
+   status_label.text="Player %d • Roll to move"%(current_player+1)
+   roll_button=_btn("ROLL DICE",_roll); box.add_child(roll_button)
+   box.add_child(_btn("PAUSE",func():_show("Pause")))
+  "Pause":
+   status_label.text="Game paused"
+   box.add_child(_btn("RESUME",func():_show("Game")))
+   box.add_child(_btn("HOME",func():_show("Home")))
+  "Settings":
+   status_label.text="Environment options"
+   box.add_child(_btn("CYCLE DAY / NIGHT",func():env.cycle_time()))
+   box.add_child(_btn("CYCLE SEASON",func():env.cycle_season()))
+   box.add_child(_btn("CYCLE WEATHER",func():env.cycle_weather()))
+   box.add_child(_btn("BACK",func():_show("Home")))
+  "Results":
+   status_label.text="PLAYER %d WINS"%(current_player+1)
+   box.add_child(_btn("PLAY AGAIN",func():_start(selected_mode)))
+   box.add_child(_btn("HOME",func():_show("Home")))
+func _start(mode:String)->void:
+ selected_mode=mode; current_player=0
+ pawns=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]
+ _show("Game"); queue_redraw()
+func _roll()->void:
+ if locked or screen!="Game": return
+ locked=true; roll_button.disabled=true
+ var value:int=await dice.roll(); dice_label.text=str(value); _dice_bounce(); _shake()
+ var chosen:=-1
+ for i in range(4):
+  if pawns[current_player][i]<0 and Rules.can_leave_home(value): chosen=i; break
+  if pawns[current_player][i]>=0 and Rules.can_move(pawns[current_player][i],value): chosen=i; break
+ if chosen>=0:
+  if pawns[current_player][chosen]<0: pawns[current_player][chosen]=0
+  else: pawns[current_player][chosen]+=value
+ if Rules.has_won(pawns[current_player]): _show("Results")
+ else:
+  var players:=2 if selected_mode=="Pass & Play 2P" else 4
+  current_player=Rules.next_player(current_player,players,value==6,false,false)
+  status_label.text="Player %d • Rolled %d"%(current_player+1,value)
+ queue_redraw(); locked=false
+ if is_instance_valid(roll_button): roll_button.disabled=false
+func _dice_bounce()->void:
+ dice_label.position=Vector2(430,1575); dice_label.rotation=0
+ var t:=create_tween(); t.set_parallel(true)
+ t.tween_property(dice_label,"position",Vector2(430,1535),0.18)
+ t.tween_property(dice_label,"rotation",TAU*2,0.52)
+ t.chain().tween_property(dice_label,"position",Vector2(430,1575),0.18).set_trans(Tween.TRANS_BOUNCE)
+func _shake()->void:
+ var t:=create_tween(); t.tween_property(cam,"offset",Vector2(5,-3),0.04); t.tween_property(cam,"offset",Vector2.ZERO,0.1)
+ if OS.has_feature("android"): Input.vibrate_handheld(35)
+func _environment_changed(tod:String,season:String,weather:String)->void:
+ var label=get_node_or_null("CanvasLayer/Control/Environment")
+ if label: label.text="%s • %s • %s"%(tod,season,weather)
+ if tod=="Night": self_modulate=Color(0.55,0.65,0.9)
+ elif tod=="Sunset": self_modulate=Color(1.0,0.78,0.62)
+ else: self_modulate=Color.WHITE
+func _unhandled_input(event:InputEvent)->void:
+ if event.is_action_pressed("ui_cancel"):
+  get_viewport().set_input_as_handled()
+  if screen=="Game": _show("Pause")
+  elif screen!="Home": _show("Home")
