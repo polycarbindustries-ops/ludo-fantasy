@@ -23,7 +23,7 @@ var animal_textures:Array[Texture2D]=[]
 var dice_texture:Texture2D
 func _ready()->void:
  tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
- board_texture=_load_board_texture("res://assets/board_master.jpg")
+ board_texture=_load_board_texture("res://assets/board_master.png")
  animal_textures=[_load_png_texture("res://assets/lion.png"),_load_png_texture("res://assets/elephant.png"),_load_png_texture("res://assets/giraffe.png"),_load_png_texture("res://assets/gorilla.png")]
  dice_texture=_load_png_texture("res://assets/dice_sandstone.png")
  _make_markers()
