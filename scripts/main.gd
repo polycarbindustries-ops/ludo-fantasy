@@ -135,7 +135,7 @@ func _roll()->void:
  else:
   var players:=2 if selected_mode=="Pass & Play 2P" else 4
   current_player=Rules.next_player(current_player,players,value==6,false,false)
-  status_label.text="Player %d • Rolled %d"%(current_player+1,value)
+  status_label.text="Player %d • Rolled %d" % [current_player + 1, value]
  queue_redraw(); locked=false
  if is_instance_valid(roll_button): roll_button.disabled=false
 func _dice_bounce()->void:
