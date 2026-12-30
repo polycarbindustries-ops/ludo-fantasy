@@ -10,3 +10,5 @@ func cycle_time()->void: ti=(ti+1)%4; _emit()
 func cycle_season()->void: si=(si+1)%4; _emit()
 func cycle_weather()->void: wi=(wi+1)%4; _emit()
 func _emit()->void: environment_changed.emit(times[ti],seasons[si],weathers[wi])
+
+func emit_current()->void: _emit()
