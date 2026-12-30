@@ -23,7 +23,7 @@ var animal_textures:Array[Texture2D]=[]
 var dice_texture:Texture2D
 func _ready()->void:
  tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
- board_texture=_load_board_texture("res://assets/board_master.png")
+ board_texture=_load_board_texture("res://assets/board_master.jpg")
  animal_textures=[_load_png_texture("res://assets/lion.png"),_load_png_texture("res://assets/elephant.png"),_load_png_texture("res://assets/giraffe.png"),_load_png_texture("res://assets/gorilla.png")]
  dice_texture=_load_png_texture("res://assets/dice_sandstone.png")
  _make_markers()
@@ -135,7 +135,7 @@ func _roll()->void:
  else:
   var players:=2 if selected_mode=="Pass & Play 2P" else 4
   current_player=Rules.next_player(current_player,players,value==6,false,false)
-  status_label.text="Player %d • Rolled %d" % [current_player + 1, value]
+  status_label.text = "Player " + str(current_player + 1) + " - Rolled " + str(value)
  queue_redraw(); locked=false
  if is_instance_valid(roll_button): roll_button.disabled=false
 func _dice_bounce()->void:
