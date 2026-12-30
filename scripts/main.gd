@@ -23,7 +23,7 @@ var animal_textures:Array[Texture2D]=[]
 var dice_texture:Texture2D
 func _ready()->void:
  tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
- board_texture=_load_board_texture("res://assets/board_master.png")
+ board_texture=_load_board_texture("res://assets/board_master.jpg")
  animal_textures=[_load_png_texture("res://assets/lion.png"),_load_png_texture("res://assets/elephant.png"),_load_png_texture("res://assets/giraffe.png"),_load_png_texture("res://assets/gorilla.png")]
  dice_texture=_load_png_texture("res://assets/dice_sandstone.png")
  _make_markers()
@@ -50,7 +50,17 @@ func _make_markers()->void:
  for i in range(tile_points.size()):
   var m:=Marker2D.new(); m.name="TileAnchor_%02d"%i; m.position=tile_points[i]
   m.set_script(load("res://scripts/pressure_tile.gd")); m.set("weight",[1.2,1.6,0.7,1.2][int(i/18)])
-  var dust:=GPUParticles2D.new(); dust.name="Dust"; dust.amount=12; dust.one_shot=true; dust.lifetime=0.35
+  var dust:=GPUParticles2D.new(); dust.name="Dust"; dust.amount=16; dust.one_shot=true; dust.explosiveness=0.92; dust.lifetime=0.42
+  var particles:=ParticleProcessMaterial.new()
+  particles.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+  particles.emission_sphere_radius=9.0
+  particles.direction=Vector3(0,-1,0); particles.spread=180.0
+  particles.gravity=Vector3(0,95,0)
+  particles.initial_velocity_min=18.0; particles.initial_velocity_max=46.0
+  particles.scale_min=0.8; particles.scale_max=2.0
+  particles.color=Color(0.72,0.62,0.45,0.85)
+  dust.process_material=particles
+  var speck:=QuadMesh.new(); speck.size=Vector2(5,5); dust.draw_pass_1=speck
   m.add_child(dust); add_child(m)
  for i in range(home_points.size()):
   var h:=Marker2D.new(); h.name="HomeSlot_%02d"%i; h.position=home_points[i]; add_child(h)
@@ -80,7 +90,8 @@ func _make_ui()->void:
  var title:=Label.new(); title.text="LUDO FANTASY"; title.position=Vector2(0,65); title.size=Vector2(1080,90); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; title.add_theme_font_size_override("font_size",50); root.add_child(title)
  var env_label:=Label.new(); env_label.name="Environment"; env_label.position=Vector2(0,160); env_label.size=Vector2(1080,42); env_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; env_label.add_theme_font_size_override("font_size",21); root.add_child(env_label)
  status_label=Label.new(); status_label.position=Vector2(50,1510); status_label.size=Vector2(980,60); status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; status_label.add_theme_font_size_override("font_size",27); root.add_child(status_label)
- dice_label=Label.new(); dice_label.text="DICE"; dice_label.position=Vector2(430,1575); dice_label.size=Vector2(220,75); dice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; dice_label.add_theme_font_size_override("font_size",44); root.add_child(dice_label)
+ var dice_visual:=TextureRect.new(); dice_visual.texture=dice_texture; dice_visual.position=Vector2(475,1555); dice_visual.size=Vector2(130,100); dice_visual.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; dice_visual.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; root.add_child(dice_visual)
+ dice_label=Label.new(); dice_label.text=""; dice_label.position=Vector2(430,1575); dice_label.size=Vector2(220,75); dice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; dice_label.add_theme_font_size_override("font_size",44); root.add_child(dice_label)
  box=VBoxContainer.new(); box.position=Vector2(150,1670); box.size=Vector2(780,215); box.add_theme_constant_override("separation",10); root.add_child(box)
 func _btn(label:String,call:Callable)->Button:
  var b:=Button.new(); b.text=label; b.custom_minimum_size=Vector2(0,58); b.add_theme_font_size_override("font_size",23); b.pressed.connect(call); return b
