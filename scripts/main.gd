@@ -21,6 +21,8 @@ var cam:Camera2D
 var board_texture:Texture2D
 var animal_textures:Array[Texture2D]=[]
 var dice_texture:Texture2D
+var dice_visual:TextureRect
+var dice_dust:GPUParticles2D
 func _ready()->void:
  tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
  board_texture=_load_board_texture("res://assets/board_master.jpg")
@@ -30,7 +32,7 @@ func _ready()->void:
  dice=Dice.new(); add_child(dice)
  env=Env.new(); add_child(env); env.environment_changed.connect(_environment_changed)
  cam=Camera2D.new(); add_child(cam); cam.position=Vector2(540,960)
- _make_ui(); _show("Home"); queue_redraw()
+ _make_ui(); _make_dice_dust(); _show("Home"); queue_redraw()
 func _load_png_texture(path:String)->Texture2D:
  var image:=Image.new()
  var err:=image.load(path)
@@ -71,7 +73,8 @@ func _draw()->void:
   draw_rect(Rect2(Vector2.ZERO,Vector2(1080,1920)),Color("#182d22"))
  var centers=[Vector2(285,510),Vector2(850,510),Vector2(285,1070),Vector2(850,1070)]
  for i in range(4):
-  draw_circle(centers[i]+Vector2(0,12),76,Color(0,0,0,0.34))
+  _draw_contact_shadow(centers[i]+Vector2(0,25),72,24,0.24)
+  _draw_contact_shadow(centers[i]+Vector2(0,22),48,15,0.16)
   if animal_textures.size()>i and animal_textures[i]:
    var tex:=animal_textures[i]
    var target:=Vector2(148,176)
@@ -83,14 +86,14 @@ func _draw()->void:
   for j in range(4):
    var pos:int=pawns[pl][j]
    var pt:Vector2=home_points[pl*4+j] if pos<0 else tile_points[pos%tile_points.size()]
-   draw_circle(pt+Vector2(0,8),20,Color(0,0,0,0.35)); draw_circle(pt,17,colors[pl].lightened(0.15))
+   _draw_contact_shadow(pt+Vector2(0,10),19,7,0.30); draw_circle(pt,17,colors[pl].lightened(0.15))
 func _make_ui()->void:
  var layer:=CanvasLayer.new(); add_child(layer)
  var root:=Control.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); layer.add_child(root)
  var title:=Label.new(); title.text="LUDO FANTASY"; title.position=Vector2(0,65); title.size=Vector2(1080,90); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; title.add_theme_font_size_override("font_size",50); root.add_child(title)
  var env_label:=Label.new(); env_label.name="Environment"; env_label.position=Vector2(0,160); env_label.size=Vector2(1080,42); env_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; env_label.add_theme_font_size_override("font_size",21); root.add_child(env_label)
  status_label=Label.new(); status_label.position=Vector2(50,1510); status_label.size=Vector2(980,60); status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; status_label.add_theme_font_size_override("font_size",27); root.add_child(status_label)
- var dice_visual:=TextureRect.new(); dice_visual.texture=dice_texture; dice_visual.position=Vector2(475,1555); dice_visual.size=Vector2(130,100); dice_visual.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; dice_visual.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; root.add_child(dice_visual)
+ dice_visual=TextureRect.new(); dice_visual.texture=dice_texture; dice_visual.position=Vector2(475,1555); dice_visual.size=Vector2(130,100); dice_visual.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; dice_visual.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; root.add_child(dice_visual)
  dice_label=Label.new(); dice_label.text=""; dice_label.position=Vector2(430,1575); dice_label.size=Vector2(220,75); dice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; dice_label.add_theme_font_size_override("font_size",44); root.add_child(dice_label)
  box=VBoxContainer.new(); box.position=Vector2(150,1670); box.size=Vector2(780,215); box.add_theme_constant_override("separation",10); root.add_child(box)
 func _btn(label:String,call:Callable)->Button:
@@ -139,6 +142,7 @@ func _roll() -> void:
  var value: int = await dice.roll()
  dice_label.text = str(value)
  _dice_bounce()
+ if is_instance_valid(dice_dust): dice_dust.restart()
  _shake()
  var chosen: int = -1
  for i in range(4):
@@ -171,10 +175,34 @@ func _roll() -> void:
   roll_button.disabled = false
 func _dice_bounce()->void:
  dice_label.position=Vector2(430,1575); dice_label.rotation=0
+ dice_visual.position=Vector2(475,1555); dice_visual.rotation=0; dice_visual.scale=Vector2.ONE
  var t:=create_tween(); t.set_parallel(true)
  t.tween_property(dice_label,"position",Vector2(430,1535),0.18)
  t.tween_property(dice_label,"rotation",TAU*2,0.52)
+ t.tween_property(dice_visual,"position",Vector2(475,1518),0.18)
+ t.tween_property(dice_visual,"rotation",TAU*2,0.52)
+ t.tween_property(dice_visual,"scale",Vector2(1.12,1.12),0.18)
  t.chain().tween_property(dice_label,"position",Vector2(430,1575),0.18).set_trans(Tween.TRANS_BOUNCE)
+ t.parallel().tween_property(dice_visual,"position",Vector2(475,1555),0.18).set_trans(Tween.TRANS_BOUNCE)
+ t.parallel().tween_property(dice_visual,"rotation",0.0,0.18)
+ t.parallel().tween_property(dice_visual,"scale",Vector2.ONE,0.18)
+func _draw_contact_shadow(center:Vector2, radius_x:float, radius_y:float, alpha:float)->void:
+ var points:=PackedVector2Array()
+ for i in range(24):
+  var angle:=TAU*float(i)/24.0
+  points.append(center+Vector2(cos(angle)*radius_x,sin(angle)*radius_y))
+ draw_colored_polygon(points,Color(0,0,0,alpha))
+func _make_dice_dust()->void:
+ dice_dust=GPUParticles2D.new(); dice_dust.name="DiceDust"; dice_dust.position=Vector2(540,1648)
+ dice_dust.amount=24; dice_dust.one_shot=true; dice_dust.explosiveness=0.96; dice_dust.lifetime=0.46
+ var material:=ParticleProcessMaterial.new()
+ material.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; material.emission_sphere_radius=5.0
+ material.direction=Vector3(0,-1,0); material.spread=180.0; material.gravity=Vector3(0,105,0)
+ material.initial_velocity_min=16.0; material.initial_velocity_max=52.0
+ material.scale_min=0.7; material.scale_max=1.8; material.color=Color(0.72,0.61,0.44,0.78)
+ dice_dust.process_material=material
+ var particle_mesh:=QuadMesh.new(); particle_mesh.size=Vector2(5,5); dice_dust.draw_pass_1=particle_mesh
+ add_child(dice_dust)
 func _shake()->void:
  var t:=create_tween(); t.tween_property(cam,"offset",Vector2(5,-3),0.04); t.tween_property(cam,"offset",Vector2.ZERO,0.1)
  if OS.has_feature("android"): Input.vibrate_handheld(35)
