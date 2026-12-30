@@ -23,16 +23,25 @@ var animal_textures:Array[Texture2D]=[]
 var dice_texture:Texture2D
 var dice_visual:TextureRect
 var dice_dust:GPUParticles2D
+var debug_overlay:Node2D
 func _ready()->void:
  tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
  board_texture=_load_board_texture("res://assets/board_master.jpg")
  animal_textures=[_load_png_texture("res://assets/lion.png"),_load_png_texture("res://assets/elephant.png"),_load_png_texture("res://assets/giraffe.png"),_load_png_texture("res://assets/gorilla.png")]
  dice_texture=_load_png_texture("res://assets/dice_sandstone.png")
  _make_markers()
+ _make_debug_overlay()
  dice=Dice.new(); add_child(dice)
  env=Env.new(); add_child(env); env.environment_changed.connect(_environment_changed)
  cam=Camera2D.new(); add_child(cam); cam.position=Vector2(540,960)
  _make_ui(); _make_dice_dust(); _show("Home"); queue_redraw()
+func _make_debug_overlay()->void:
+ debug_overlay=Node2D.new()
+ debug_overlay.name="BoardCalibrationOverlay"
+ debug_overlay.set_script(load("res://scripts/debug_overlay.gd"))
+ debug_overlay.set("route_points",tile_points)
+ debug_overlay.set("home_slots",home_points)
+ add_child(debug_overlay)
 func _load_png_texture(path:String)->Texture2D:
  var image:=Image.new()
  var err:=image.load(path)
@@ -90,6 +99,13 @@ func _draw()->void:
 func _make_ui()->void:
  var layer:=CanvasLayer.new(); add_child(layer)
  var root:=Control.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); layer.add_child(root)
+ var grid_button:=_btn("GRID",func(): debug_overlay.call("toggle"))
+ grid_button.name="CalibrationGridToggle"
+ grid_button.position=Vector2(910,18)
+ grid_button.size=Vector2(145,52)
+ grid_button.custom_minimum_size=Vector2(145,52)
+ grid_button.add_theme_font_size_override("font_size",18)
+ root.add_child(grid_button)
  var title:=Label.new(); title.text="LUDO FANTASY"; title.position=Vector2(0,65); title.size=Vector2(1080,90); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; title.add_theme_font_size_override("font_size",50); root.add_child(title)
  var env_label:=Label.new(); env_label.name="Environment"; env_label.position=Vector2(0,160); env_label.size=Vector2(1080,42); env_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; env_label.add_theme_font_size_override("font_size",21); root.add_child(env_label)
  status_label=Label.new(); status_label.position=Vector2(50,1510); status_label.size=Vector2(980,60); status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; status_label.add_theme_font_size_override("font_size",27); root.add_child(status_label)
