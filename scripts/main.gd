@@ -18,34 +18,57 @@ var roll_button:Button
 var dice:Node
 var env:Node
 var cam:Camera2D
+var board_texture:Texture2D
+var animal_textures:Array[Texture2D]=[]
+var dice_texture:Texture2D
 func _ready()->void:
  tile_points=Board.make_tile_anchors(); home_points=Board.make_home_slots()
+ board_texture=_load_board_texture("res://assets/board_master.png")
+ animal_textures=[_load_png_texture("res://assets/lion.png"),_load_png_texture("res://assets/elephant.png"),_load_png_texture("res://assets/giraffe.png"),_load_png_texture("res://assets/gorilla.png")]
+ dice_texture=_load_png_texture("res://assets/dice_sandstone.png")
  _make_markers()
  dice=Dice.new(); add_child(dice)
  env=Env.new(); add_child(env); env.environment_changed.connect(_environment_changed)
  cam=Camera2D.new(); add_child(cam); cam.position=Vector2(540,960)
  _make_ui(); _show("Home"); queue_redraw()
+func _load_png_texture(path:String)->Texture2D:
+ var image:=Image.new()
+ var err:=image.load(path)
+ if err!=OK:
+  push_error("Unable to load PNG asset: "+path)
+  return null
+ return ImageTexture.create_from_image(image)
+func _load_board_texture(path:String)->Texture2D:
+ var bytes:=FileAccess.get_file_as_bytes(path)
+ var image:=Image.new()
+ var err:=image.load_jpg_from_buffer(bytes)
+ if err!=OK:
+  push_error("Unable to decode board JPEG stored at "+path)
+  return null
+ return ImageTexture.create_from_image(image)
 func _make_markers()->void:
  for i in range(tile_points.size()):
   var m:=Marker2D.new(); m.name="TileAnchor_%02d"%i; m.position=tile_points[i]
-  m.set_script(load("res://scripts/pressure_tile.gd")); m.set("weight",[1.0,1.35,0.8,1.2][i%4])
+  m.set_script(load("res://scripts/pressure_tile.gd")); m.set("weight",[1.0,1.6,0.7,1.2][i%4])
   var dust:=GPUParticles2D.new(); dust.name="Dust"; dust.amount=12; dust.one_shot=true; dust.lifetime=0.35
   m.add_child(dust); add_child(m)
  for i in range(home_points.size()):
   var h:=Marker2D.new(); h.name="HomeSlot_%02d"%i; h.position=home_points[i]; add_child(h)
 func _draw()->void:
- draw_rect(Rect2(Vector2.ZERO,Vector2(1080,1920)),Color("#182d22"))
- draw_rect(Rect2(72,330,936,1170),Color("#3d4a3c"),true,36)
- draw_rect(Rect2(112,370,856,1090),Color("#766b55"),true,26)
- draw_rect(Rect2(230,455,673,673),Color("#b09b72"),true,18)
- for p in tile_points:
-  draw_circle(p,21,Color("#514d43")); draw_circle(p+Vector2(-3,-4),15,Color("#9e927a"))
+ if board_texture:
+  draw_texture_rect(board_texture,Rect2(Vector2.ZERO,Vector2(1080,1920)),false)
+ else:
+  draw_rect(Rect2(Vector2.ZERO,Vector2(1080,1920)),Color("#182d22"))
  var centers=[Vector2(285,510),Vector2(850,510),Vector2(285,1070),Vector2(850,1070)]
- var names=["LION","ELEPHANT","GIRAFFE","GORILLA"]
  for i in range(4):
-  draw_circle(centers[i],118,colors[i].darkened(0.32)); draw_circle(centers[i],100,colors[i])
-  draw_string(ThemeDB.fallback_font,centers[i]+Vector2(-53,8),names[i],HORIZONTAL_ALIGNMENT_CENTER,108,21,Color.WHITE)
- draw_circle(Vector2(566,790),150,Color("#8a805e")); draw_circle(Vector2(566,790),116,Color("#c1aa77")); draw_circle(Vector2(566,790),56,Color("#456e65"))
+  draw_circle(centers[i]+Vector2(0,12),76,Color(0,0,0,0.34))
+  if animal_textures.size()>i and animal_textures[i]:
+   var tex:=animal_textures[i]
+   var target:=Vector2(148,176)
+   if i==0: target=Vector2(178,142)
+   draw_texture_rect(tex,Rect2(centers[i]-target*0.5,target),false)
+ for p in tile_points:
+  draw_circle(p+Vector2(0,5),17,Color(0,0,0,0.25))
  for pl in range(4):
   for j in range(4):
    var pos:int=pawns[pl][j]
