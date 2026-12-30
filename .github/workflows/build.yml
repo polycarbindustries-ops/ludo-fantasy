@@ -1,7 +1,7 @@
 name: LUDO FANTASY Godot Build
 on:
   push:
-    branches: [main]
+    branches: [main, visual-rebuild-phase-3-6]
   pull_request:
   workflow_dispatch:
 
@@ -60,7 +60,7 @@ jobs:
           path: build/web/
 
   deploy-pages:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/visual-rebuild-phase-3-6')) || github.event_name == 'workflow_dispatch'
     needs: test-and-export
     runs-on: ubuntu-latest
     environment:
