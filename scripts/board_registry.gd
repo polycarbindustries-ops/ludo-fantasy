@@ -17,3 +17,10 @@ static func make_home_slots() -> Array[Vector2]:
  for c in [Vector2(285,510),Vector2(850,510),Vector2(285,1070),Vector2(850,1070)]:
   for i in range(4): a.append(c+Vector2((i%2)*76-38,int(i/2)*76-38))
  return a
+
+static func route_anchor_index(player:int, progress:int) -> int:
+ if player < 0 or player > 3 or progress < 0 or progress >= 57:
+  return -1
+ if progress < 52:
+  return (player * 13 + progress) % 52
+ return 52 + player * 5 + (progress - 52)
