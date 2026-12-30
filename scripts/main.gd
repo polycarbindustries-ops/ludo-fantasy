@@ -131,24 +131,44 @@ func _start(mode:String)->void:
  selected_mode=mode; current_player=0
  pawns=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]
  _show("Game"); queue_redraw()
-func _roll()->void:
- if locked or screen!="Game": return
- locked=true; roll_button.disabled=true
- var value:int=await dice.roll(); dice_label.text=str(value); _dice_bounce(); _shake()
- var chosen:=-1
+func _roll() -> void:
+ if locked or screen != "Game":
+  return
+ locked = true
+ roll_button.disabled = true
+ var value: int = await dice.roll()
+ dice_label.text = str(value)
+ _dice_bounce()
+ _shake()
+ var chosen: int = -1
  for i in range(4):
-  if pawns[current_player][i]<0 and Rules.can_leave_home(value): chosen=i; break
-  if pawns[current_player][i]>=0 and Rules.can_move(pawns[current_player][i],value): chosen=i; break
- if chosen>=0:
-  if pawns[current_player][chosen]<0: pawns[current_player][chosen]=0
-  else: pawns[current_player][chosen]+=value
- if Rules.has_won(pawns[current_player]): _show("Results")
+  if pawns[current_player][i] < 0 and Rules.can_leave_home(value):
+   chosen = i
+   break
+  if pawns[current_player][i] >= 0 and Rules.can_move(pawns[current_player][i], value):
+   chosen = i
+   break
+ if chosen >= 0:
+  if pawns[current_player][chosen] < 0:
+   pawns[current_player][chosen] = 0
+  else:
+   pawns[current_player][chosen] += value
+  var anchor_index: int = clampi(pawns[current_player][chosen], 0, tile_points.size() - 1)
+  var anchor = get_node_or_null("TileAnchor_%02d" % anchor_index)
+  if anchor != null and anchor.has_method("press"):
+   anchor.press()
+   await get_tree().create_timer(0.18).timeout
+   anchor.release()
+ if Rules.has_won(pawns[current_player]):
+  _show("Results")
  else:
-  var players:=2 if selected_mode=="Pass & Play 2P" else 4
-  current_player=Rules.next_player(current_player,players,value==6,false,false)
+  var players: int = 2 if selected_mode == "Pass & Play 2P" else 4
+  current_player = Rules.next_player(current_player, players, value == 6, false, false)
   status_label.text = "Player " + str(current_player + 1) + " - Rolled " + str(value)
- queue_redraw(); locked=false
- if is_instance_valid(roll_button): roll_button.disabled=false
+ queue_redraw()
+ locked = false
+ if is_instance_valid(roll_button):
+  roll_button.disabled = false
 func _dice_bounce()->void:
  dice_label.position=Vector2(430,1575); dice_label.rotation=0
  var t:=create_tween(); t.set_parallel(true)
