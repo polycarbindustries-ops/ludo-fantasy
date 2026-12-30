@@ -1,10 +1,10 @@
 extends SceneTree
- var main_script = load("res://scripts/main.gd")
- assert(main_script != null, "main.gd must parse successfully")
 const Board=preload("res://scripts/board_registry.gd")
 const Rules=preload("res://scripts/ludo_rules.gd")
 const Bot=preload("res://scripts/bot_ai.gd")
 func _initialize()->void:
+ var main_script = load("res://scripts/main.gd")
+ assert(main_script != null, "main.gd must parse successfully")
  assert(Board.make_tile_anchors().size()==72)
  assert(Board.make_home_slots().size()==16)
  assert(Rules.can_leave_home(6) and not Rules.can_leave_home(5))
