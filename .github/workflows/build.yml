@@ -1,53 +1,72 @@
 name: LUDO FANTASY Godot Build
 on:
- push:
-  branches: [main]
- pull_request:
- workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
 permissions:
- contents: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
 jobs:
- test-and-export:
-  runs-on: ubuntu-latest
-  steps:
-   - uses: actions/checkout@v4
-   - uses: actions/setup-python@v5
-     with:
-      python-version: '3.11'
-   - name: Prepare transparent mobile assets and app icon
-     run: |
-      python -m pip install --disable-pip-version-check "Pillow>=10,<12" "rembg[cpu]==2.0.67"
-      python scripts/prepare_assets.py
-   - uses: actions/setup-java@v5
-     with:
-      distribution: temurin
-      java-version: '17'
-   - uses: android-actions/setup-android@v3
-     with:
-      packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-   - uses: chickensoft-games/setup-godot@v1
-     with:
-      version: 4.3.0
-      use-dotnet: false
-      include-templates: true
-   - name: Create local Android debug keystore
-     run: |
-      keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-   - name: Validate project
-     run: godot --headless --editor --path . --quit
-   - name: Run smoke tests
-     run: godot --headless --path . --script res://tests/smoke_test.gd
-   - name: Export Web Preview
-     run: mkdir -p build/web && godot --headless --path . --export-release 'Web' build/web/index.html
-   - name: Export Android Debug APK
-     run: mkdir -p build/android && godot --headless --path . --export-debug 'Android' build/android/LudoFantasy-debug.apk
-   - uses: actions/upload-artifact@v4
-     with:
-      name: LUDO-FANTASY-Web-Preview
-      path: build/web/
-      if-no-files-found: error
-   - uses: actions/upload-artifact@v4
-     with:
-      name: LUDO-FANTASY-Android-Debug-APK
-      path: build/android/LudoFantasy-debug.apk
-      if-no-files-found: error
+  test-and-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare transparent mobile assets and app icon
+        run: |
+          python -m pip install --disable-pip-version-check "Pillow>=10,<12" "rembg[cpu]==2.0.67"
+          python scripts/prepare_assets.py
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+      - name: Create local Android debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Validate project
+        run: godot --headless --editor --path . --quit
+      - name: Run smoke tests
+        run: godot --headless --path . --script res://tests/smoke_test.gd
+      - name: Export Web Preview
+        run: mkdir -p build/web && godot --headless --path . --export-release 'Web' build/web/index.html
+      - name: Export Android Debug APK
+        run: mkdir -p build/android && godot --headless --path . --export-debug 'Android' build/android/LudoFantasy-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LUDO-FANTASY-Android-Debug-APK
+          path: build/android/LudoFantasy-debug.apk
+          if-no-files-found: error
+      - name: Upload Web Preview for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web/
+
+  deploy-pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: test-and-export
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
