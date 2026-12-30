@@ -1,4 +1,6 @@
 extends SceneTree
+ var main_script = load("res://scripts/main.gd")
+ assert(main_script != null, "main.gd must parse successfully")
 const Board=preload("res://scripts/board_registry.gd")
 const Rules=preload("res://scripts/ludo_rules.gd")
 const Bot=preload("res://scripts/bot_ai.gd")
