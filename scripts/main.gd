@@ -110,7 +110,7 @@ func _show(name:String)->void:
    box.add_child(_btn("VS SMART BOT",func():_start("VS Bot")))
    box.add_child(_btn("BACK",func():_show("Home")))
   "Game":
-   status_label.text="Player %d • Roll to move"%(current_player+1)
+   status_label.text = "Player " + str(current_player + 1) + " • Roll to move"
    roll_button=_btn("ROLL DICE",_roll); box.add_child(roll_button)
    box.add_child(_btn("PAUSE",func():_show("Pause")))
   "Pause":
@@ -124,7 +124,7 @@ func _show(name:String)->void:
    box.add_child(_btn("CYCLE WEATHER",func():env.cycle_weather()))
    box.add_child(_btn("BACK",func():_show("Home")))
   "Results":
-   status_label.text="PLAYER %d WINS"%(current_player+1)
+   status_label.text = "PLAYER " + str(current_player + 1) + " WINS"
    box.add_child(_btn("PLAY AGAIN",func():_start(selected_mode)))
    box.add_child(_btn("HOME",func():_show("Home")))
 func _start(mode:String)->void:
