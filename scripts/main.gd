@@ -32,12 +32,13 @@ func _ready()->void:
  _make_markers()
  _make_debug_overlay()
  dice=Dice.new(); add_child(dice)
- env=Env.new(); add_child(env); env.environment_changed.connect(_environment_changed)
+ env=Env.new(); add_child(env); env.environment_changed.connect(_environment_changed); env.emit_current()
  cam=Camera2D.new(); add_child(cam); cam.position=Vector2(540,960)
  _make_ui(); _make_dice_dust(); _show("Home"); queue_redraw()
 func _make_debug_overlay()->void:
  debug_overlay=Node2D.new()
  debug_overlay.name="BoardCalibrationOverlay"
+ debug_overlay.z_index=100
  debug_overlay.set_script(load("res://scripts/debug_overlay.gd"))
  debug_overlay.set("route_points",tile_points)
  debug_overlay.set("home_slots",home_points)
@@ -94,7 +95,8 @@ func _draw()->void:
  for pl in range(4):
   for j in range(4):
    var pos:int=pawns[pl][j]
-   var pt:Vector2=home_points[pl*4+j] if pos<0 else tile_points[pos%tile_points.size()]
+   var route_index:int=Board.route_anchor_index(pl,pos)
+   var pt:Vector2=home_points[pl*4+j] if pos<0 else (Vector2(540,790) if pos>=57 else tile_points[route_index])
    _draw_contact_shadow(pt+Vector2(0,10),19,7,0.30); draw_circle(pt,17,colors[pl].lightened(0.15))
 func _make_ui()->void:
  var layer:=CanvasLayer.new(); add_child(layer)
@@ -173,7 +175,7 @@ func _roll() -> void:
    pawns[current_player][chosen] = 0
   else:
    pawns[current_player][chosen] += value
-  var anchor_index: int = clampi(pawns[current_player][chosen], 0, tile_points.size() - 1)
+  var anchor_index: int = Board.route_anchor_index(current_player, pawns[current_player][chosen])
   var anchor = get_node_or_null("TileAnchor_%02d" % anchor_index)
   if anchor != null and anchor.has_method("press"):
    anchor.press()
@@ -182,7 +184,7 @@ func _roll() -> void:
  if Rules.has_won(pawns[current_player]):
   _show("Results")
  else:
-  var players: int = 2 if selected_mode == "Pass & Play 2P" else 4
+  var players: int = 2 if selected_mode in ["Pass & Play 2P", "VS Bot"] else 4
   current_player = Rules.next_player(current_player, players, value == 6, false, false)
   status_label.text = "Player " + str(current_player + 1) + " - Rolled " + str(value)
  queue_redraw()
