@@ -67,26 +67,32 @@ func _make_markers()->void:
  for i in range(home_points.size()):
   var h:=Marker2D.new(); h.name="HomeSlot_%02d"%i; h.position=home_points[i]; add_child(h)
 func _draw()->void:
+ # Procedural deep-jungle backdrop behind the board.
+ draw_rect(Rect2(Vector2.ZERO,Vector2(1080,1920)),Color("#10251c"))
+ for i in range(34):
+  var x:float = float((i*173+41)%1080)
+  var y:float = float((i*293+97)%1920)
+  var r:float = 34.0 + float(i%5)*13.0
+  draw_circle(Vector2(x,y),r,Color(0.10,0.23,0.15,0.32))
+  draw_circle(Vector2(x+9,y-7),r*0.42,Color(0.22,0.34,0.18,0.18))
  if board_texture:
-  draw_texture_rect(board_texture,Rect2(Vector2.ZERO,Vector2(1080,1920)),false)
- else:
-  draw_rect(Rect2(Vector2.ZERO,Vector2(1080,1920)),Color("#182d22"))
- var centers=[Vector2(285,510),Vector2(850,510),Vector2(285,1070),Vector2(850,1070)]
- for i in range(4):
-  _draw_contact_shadow(centers[i]+Vector2(0,25),72,24,0.24)
-  _draw_contact_shadow(centers[i]+Vector2(0,22),48,15,0.16)
-  if animal_textures.size()>i and animal_textures[i]:
-   var tex:=animal_textures[i]
-   var target:=Vector2(148,176)
-   if i==0: target=Vector2(178,142)
-   draw_texture_rect(tex,Rect2(centers[i]-target*0.5,target),false)
- for p in tile_points:
-  draw_circle(p+Vector2(0,5),17,Color(0,0,0,0.25))
- for pl in range(4):
-  for j in range(4):
-   var pos:int=pawns[pl][j]
-   var pt:Vector2=home_points[pl*4+j] if pos<0 else tile_points[pos%tile_points.size()]
-   _draw_contact_shadow(pt+Vector2(0,10),19,7,0.30); draw_circle(pt,17,colors[pl].lightened(0.15))
+  var source_size:Vector2 = board_texture.get_size()
+  var scale_factor:float = minf(1080.0/source_size.x,1920.0/source_size.y)
+  var fitted_size:Vector2 = source_size*scale_factor
+  var board_rect:=Rect2((Vector2(1080,1920)-fitted_size)*0.5,fitted_size)
+  draw_texture_rect(board_texture,board_rect,false)
+ # Draw actual animal pawn sprites only; no coloured-circle stand-ins.
+ for player in range(4):
+  var pawn_texture:Texture2D = animal_textures[player] if player < animal_textures.size() else null
+  if pawn_texture == null:
+   continue
+  for pawn_index in range(4):
+   var position_index:int = pawns[player][pawn_index]
+   var pawn_position:Vector2 = home_points[player*4+pawn_index] if position_index < 0 else tile_points[clampi(position_index,0,tile_points.size()-1)]
+   var pawn_size:=Vector2(58,68)
+   _draw_contact_shadow(pawn_position+Vector2(0,23),24,8,0.34)
+   var pawn_rect:=Rect2(pawn_position-pawn_size*0.5,pawn_size)
+   draw_texture_rect(pawn_texture,pawn_rect,false)
 func _make_ui()->void:
  var layer:=CanvasLayer.new(); add_child(layer)
  var root:=Control.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); layer.add_child(root)
@@ -94,10 +100,36 @@ func _make_ui()->void:
  var env_label:=Label.new(); env_label.name="Environment"; env_label.position=Vector2(0,160); env_label.size=Vector2(1080,42); env_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; env_label.add_theme_font_size_override("font_size",21); root.add_child(env_label)
  status_label=Label.new(); status_label.position=Vector2(50,1510); status_label.size=Vector2(980,60); status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; status_label.add_theme_font_size_override("font_size",27); root.add_child(status_label)
  dice_visual=TextureRect.new(); dice_visual.texture=dice_texture; dice_visual.position=Vector2(475,1555); dice_visual.size=Vector2(130,100); dice_visual.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; dice_visual.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; root.add_child(dice_visual)
- dice_label=Label.new(); dice_label.text=""; dice_label.position=Vector2(430,1575); dice_label.size=Vector2(220,75); dice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; dice_label.add_theme_font_size_override("font_size",44); root.add_child(dice_label)
+ dice_label=Label.new(); dice_label.text=""; dice_label.visible=false; dice_label.position=Vector2(430,1575); dice_label.size=Vector2(220,75); dice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; dice_label.add_theme_font_size_override("font_size",44); root.add_child(dice_label)
  box=VBoxContainer.new(); box.position=Vector2(150,1670); box.size=Vector2(780,215); box.add_theme_constant_override("separation",10); root.add_child(box)
+func _button_style(fill:Color,border:Color)->StyleBoxFlat:
+ var style:=StyleBoxFlat.new()
+ style.bg_color=fill
+ style.border_color=border
+ style.set_border_width_all(3)
+ style.set_corner_radius_all(13)
+ style.shadow_color=Color(0,0,0,0.38)
+ style.shadow_size=5
+ style.shadow_offset=Vector2(0,3)
+ style.content_margin_left=22
+ style.content_margin_right=22
+ style.content_margin_top=9
+ style.content_margin_bottom=9
+ return style
 func _btn(label:String,call:Callable)->Button:
- var b:=Button.new(); b.text=label; b.custom_minimum_size=Vector2(0,58); b.add_theme_font_size_override("font_size",23); b.pressed.connect(call); return b
+ var b:=Button.new()
+ b.text=label
+ b.custom_minimum_size=Vector2(0,58)
+ b.add_theme_font_size_override("font_size",23)
+ b.add_theme_color_override("font_color",Color("#fff0cf"))
+ b.add_theme_color_override("font_hover_color",Color("#ffffff"))
+ b.add_theme_color_override("font_pressed_color",Color("#f7d58a"))
+ b.add_theme_stylebox_override("normal",_button_style(Color("#553a25"),Color("#c69b53")))
+ b.add_theme_stylebox_override("hover",_button_style(Color("#76502d"),Color("#f1d18a")))
+ b.add_theme_stylebox_override("pressed",_button_style(Color("#382719"),Color("#d5ad68")))
+ b.add_theme_stylebox_override("disabled",_button_style(Color("#3a332b"),Color("#75664d")))
+ b.pressed.connect(call)
+ return b
 func _show(name:String)->void:
  screen=name
  for c in box.get_children(): c.queue_free()
@@ -140,7 +172,7 @@ func _roll() -> void:
  locked = true
  roll_button.disabled = true
  var value: int = await dice.roll()
- dice_label.text = str(value)
+ dice_label.text = ""
  _dice_bounce()
  if is_instance_valid(dice_dust): dice_dust.restart()
  _shake()
