@@ -160,7 +160,7 @@ func _shake()->void:
  if OS.has_feature("android"): Input.vibrate_handheld(35)
 func _environment_changed(tod:String,season:String,weather:String)->void:
  var label=get_node_or_null("CanvasLayer/Control/Environment")
- if label: label.text="%s • %s • %s"%(tod,season,weather)
+ if label: label.text = str(tod) + " - " + str(season) + " - " + str(weather)
  if tod=="Night": self_modulate=Color(0.55,0.65,0.9)
  elif tod=="Sunset": self_modulate=Color(1.0,0.78,0.62)
  else: self_modulate=Color.WHITE
